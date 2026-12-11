@@ -28,7 +28,31 @@ make test
 ## Results
 
 <!-- RESULTS:START -->
-_Run `make run` to fill this section with your numbers._
+### Results
+
+1,998 job ads ranked against 1,805 CVs. A CV counts as relevant when its job family matches the ad's (weak labels, see `src/data.py`).
+
+| method     |   recall@10 |   ndcg@10 |   recall@50 |
+|:-----------|------------:|----------:|------------:|
+| tfidf      |       0.039 |     0.651 |       0.175 |
+| embeddings |       0.043 |     0.698 |       0.198 |
+| hybrid     |       0.043 |     0.705 |       0.200 |
+
+Best method: **hybrid**. NDCG@10 by job family:
+
+| family       |   ndcg@10 |
+|:-------------|----------:|
+| chef         |     0.889 |
+| construction |     0.740 |
+| design       |     0.767 |
+| finance      |     0.760 |
+| health       |     0.766 |
+| hr           |     0.620 |
+| it           |     0.599 |
+| sales        |     0.615 |
+| teaching     |     0.586 |
+
+Four tests passed. Recall divides retrieved relevant CVs by all CVs in the query's labelled family. The labels are category-derived proxies for relevance. Human judgement, candidate suitability and demographic fairness were outside this run.
 <!-- RESULTS:END -->
 
 ## Methods

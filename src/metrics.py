@@ -6,10 +6,11 @@ def recall_at_k(relevant: np.ndarray, ranked: np.ndarray, k: int) -> float:
     hit = np.take_along_axis(relevant, ranked[:, :k], 1).sum(1)
     tot = relevant.sum(1)
     ok = tot > 0
-    return float((hit[ok] / np.minimum(tot[ok], k)).mean())
+    return float((hit[ok] / tot[ok]).mean())
 
 
 def ndcg_at_k(relevant: np.ndarray, ranked: np.ndarray, k: int) -> float:
+    k = min(k, ranked.shape[1])
     gains = np.take_along_axis(relevant, ranked[:, :k], 1).astype(float)
     disc = 1 / np.log2(np.arange(2, k + 2))
     dcg = (gains * disc).sum(1)

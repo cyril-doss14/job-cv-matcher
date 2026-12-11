@@ -29,3 +29,9 @@ def test_tfidf_run(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     res = evaluate(jobs, cvs, use_embeddings=False, write_readme=False, k=3)
     assert res.loc[0, "ndcg@3"] > 0.9
+
+def test_recall_uses_all_relevant_items_as_denominator():
+    relevant = np.array([[1, 0, 1, 1]], dtype=bool)
+    ranking = np.array([[0, 1, 2, 3]])
+    assert recall_at_k(relevant, ranking, 1) == 1 / 3
+    assert recall_at_k(relevant, ranking, 4) == 1

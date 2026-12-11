@@ -39,6 +39,12 @@ def load(raw=Path("data/raw"), n_jobs=2000, seed=42):
     jobs = pd.read_csv(raw / "postings.csv", usecols=["job_id", "title", "description"]).dropna()
     jobs["family"] = jobs["title"].map(job_family)
     jobs = jobs.dropna(subset=["family"])
-    jobs = jobs.groupby("family", group_keys=False).apply(lambda g: g.sample(min(len(g), n_jobs // len(FAMILIES)), random_state=seed))
+    if jobs.empty:
+        raise ValueError("No job titles matched a supported job family.")
+    per_family = max(1, n_jobs // len(FAMILIES))
+    jobs = pd.concat(
+        group.sample(n=min(len(group), per_family), random_state=seed)
+        for _, group in jobs.groupby("family")
+    )
     jobs["text"] = jobs["title"] + ". " + jobs["description"]
     return jobs.reset_index(drop=True), cvs
