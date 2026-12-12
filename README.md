@@ -1,42 +1,46 @@
-# Job and CV matching model
+# Job–CV Retrieval Benchmark
 
-Ranks CVs against job ads (and the other way round) and measures how good the ranking is with **recall@k** and **NDCG@k**, comparing TF-IDF, sentence embeddings and a hybrid of both. This is the core problem behind talent-matching products.
+A comparison of lexical, embedding and hybrid ranking under category-based relevance labels.
+
+## Key results
+
+<!-- KEY:START -->
+| Metric | Value |
+|---|---:|
+| Job ads | 1,998 |
+| Precision@10 | 0.699 |
+| True recall@10 | 0.043 |
+| NDCG@10 | 0.705 |
+<!-- KEY:END -->
+
+![Top-ten ranking metrics for the best method](results/ranking.png)
+
+[![GitHub Actions](https://github.com/cyril-doss14/job-cv-matcher/actions/workflows/ci.yml/badge.svg)](https://github.com/cyril-doss14/job-cv-matcher/actions/workflows/ci.yml) ![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB) [![MIT licence](https://img.shields.io/badge/Licence-MIT-28704A)](LICENSE)
+
+## Problem
+
+Compare ranking methods on a reproducible retrieval task using weak labels.
 
 ## Data
 
-- **CVs**: [Resume Dataset](https://www.kaggle.com/datasets/snehaanbhawal/resume-dataset), about 2,400 CVs in 24 categories.
-- **Job ads**: [LinkedIn Job Postings](https://www.kaggle.com/datasets/arshkon/linkedin-job-postings), sampled to about 2,000 ads.
+[Resume Dataset](https://www.kaggle.com/datasets/snehaanbhawal/resume-dataset) and [LinkedIn Job Postings](https://www.kaggle.com/datasets/arshkon/linkedin-job-postings). Matching job families act as proxy labels.
 
-## Labels
+## Approach
 
-There's no public set of "this CV fits this job" pairs, so relevance is built two ways:
-
-1. **Weak labels**: CV categories and job-title keywords are mapped to shared job families (IT, finance, sales, HR, health, design, teaching, construction, chef). A CV is relevant to an ad when the families match. The rules are in `src/data.py`.
-2. **Hand labels**: `make label` shows you top-ranked job–CV pairs one by one to mark relevant or not, then reports precision@5 by hand and how often the weak labels agree.
-
-## Run it
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-make setup
-make data    # Kaggle CLI with ~/.kaggle/kaggle.json, or download the two files into data/raw/
-make run     # scores every method, writes results/ and updates this README
-make label   # optional: hand-label 50 pairs
-make test
-```
+Rank CVs with TF-IDF, dense embeddings and hybrid retrieval. Precision is the relevant share of the returned list. True recall is the share of all relevant CVs retrieved. NDCG also gives more weight to higher-ranked hits.
 
 ## Results
 
 <!-- RESULTS:START -->
-### Results
-
 1,998 job ads ranked against 1,805 CVs. A CV counts as relevant when its job family matches the ad's (weak labels, see `src/data.py`).
 
-| method     |   recall@10 |   ndcg@10 |   recall@50 |
-|:-----------|------------:|----------:|------------:|
-| tfidf      |       0.039 |     0.651 |       0.175 |
-| embeddings |       0.043 |     0.698 |       0.198 |
-| hybrid     |       0.043 |     0.705 |       0.200 |
+| method     |   precision@10 |   recall@10 |   ndcg@10 |   recall@50 |
+|:-----------|---------------:|------------:|----------:|------------:|
+| tfidf      |          0.644 |       0.039 |     0.651 |       0.175 |
+| embeddings |          0.695 |       0.043 |     0.698 |       0.198 |
+| hybrid     |          0.699 |       0.043 |     0.705 |       0.200 |
+
+Precision divides by the returned list size, recall divides by all relevant CVs, and NDCG rewards placing relevant CVs higher.
 
 Best method: **hybrid**. NDCG@10 by job family:
 
@@ -51,12 +55,29 @@ Best method: **hybrid**. NDCG@10 by job family:
 | it           |     0.599 |
 | sales        |     0.615 |
 | teaching     |     0.586 |
-
-Four tests passed. Recall divides retrieved relevant CVs by all CVs in the query's labelled family. The labels are category-derived proxies for relevance. Human judgement, candidate suitability and demographic fairness were outside this run.
 <!-- RESULTS:END -->
 
-## Methods
+## What I'd do next
 
-- **TF-IDF** with unigrams and bigrams: strong on exact skills and titles.
-- **Embeddings** (`all-MiniLM-L6-v2`): matches meaning when the wording differs.
-- **Hybrid**: z-scored average of both, which usually beats either alone.
+Add human-labelled retrieval pairs to test role-specific relevance and document which errors the proxy labels hide.
+
+## How to run
+
+Provide Kaggle credentials for `make data` or place the original `Resume.csv` and `postings.csv` under `data/raw/`.
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+make setup
+make data
+make run
+make test
+```
+
+Metrics and charts go to `results/`. Runs update the results in this README.
+
+## What I learned
+
+- I learned that a highly relevant top ten can still retrieve only a small share of a large relevant set.
+- I use the same candidate pool to compare ranking methods.
+- I treat job-family labels as an evaluation shortcut, with human judgments still needed.

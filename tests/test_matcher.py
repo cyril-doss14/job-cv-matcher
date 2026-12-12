@@ -35,3 +35,13 @@ def test_recall_uses_all_relevant_items_as_denominator():
     ranking = np.array([[0, 1, 2, 3]])
     assert recall_at_k(relevant, ranking, 1) == 1 / 3
     assert recall_at_k(relevant, ranking, 4) == 1
+
+
+def test_precision_can_be_high_when_recall_is_low():
+    from src.metrics import precision_at_k
+
+    relevance = np.ones((1, 100), dtype=bool)
+    ranking = np.arange(100)[None, :]
+    assert precision_at_k(relevance, ranking, 10) == 1.0
+    assert recall_at_k(relevance, ranking, 10) == 0.1
+    assert ndcg_at_k(relevance, ranking, 10) == 1.0

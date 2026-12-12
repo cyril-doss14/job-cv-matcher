@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from .data import load
-from .metrics import ndcg_at_k, recall_at_k
+from .metrics import ndcg_at_k, precision_at_k, recall_at_k
 from .rank import embed_scores, hybrid, tfidf_scores
 from .readme import put_results
 
@@ -22,7 +22,7 @@ def evaluate(jobs, cvs, use_embeddings=True, write_readme=True, k=10):
     rows = []
     for name, s in S.items():
         rk = np.argsort(-s, 1)
-        rows.append({"method": name, f"recall@{k}": recall_at_k(rel, rk, k), f"ndcg@{k}": ndcg_at_k(rel, rk, k),
+        rows.append({"method": name, f"precision@{k}": precision_at_k(rel, rk, k), f"recall@{k}": recall_at_k(rel, rk, k), f"ndcg@{k}": ndcg_at_k(rel, rk, k),
                      "recall@50": recall_at_k(rel, rk, 50)})
     res = pd.DataFrame(rows)
     best = max(S, key=lambda n: res.set_index("method").loc[n, f"ndcg@{k}"])
@@ -38,6 +38,8 @@ def evaluate(jobs, cvs, use_embeddings=True, write_readme=True, k=10):
 {len(jobs):,} job ads ranked against {len(cvs):,} CVs. A CV counts as relevant when its job family matches the ad's (weak labels, see `src/data.py`).
 
 {res.to_markdown(index=False, floatfmt='.3f')}
+
+Precision divides by the returned list size, recall divides by all relevant CVs, and NDCG rewards placing relevant CVs higher.
 
 Best method: **{best}**. NDCG@{k} by job family:
 
